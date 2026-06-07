@@ -1,0 +1,44 @@
+# Qiita Community Connector Spec
+# This file defines the specification for the connector including
+# connection parameters and allowlist options.
+
+# ============================================================================
+# Connection Parameters
+# These are provided when creating the Unity Catalog connection.
+# ============================================================================
+display_name: Qiita
+connection:
+  parameters:
+    - name: access_token
+      type: string
+      required: true
+      secret: true
+      description: >
+        Qiita Personal Access Token for API authentication.
+        Generate a token at https://qiita.com/settings/tokens/new with
+        the `read_qiita` scope. Must be a 40-character hexadecimal string.
+
+    - name: start_date
+      type: string
+      required: true
+      description: >
+        Start date for incremental sync in ISO 8601 format
+        (e.g., 2024-01-01 or 2024-01-01T00:00:00+00:00).
+        For the `items` table (CDC), this defines the lower bound
+        of the initial sync window. Defaults to 2011-09-16 if not specified.
+
+    - name: base_url
+      type: string
+      required: false
+      description: >
+        Base URL for the Qiita API. Defaults to https://qiita.com/api/v2.
+        Typically only overridden for testing or Qiita Team deployments.
+
+# ============================================================================
+# External Options Allowlist
+# These table-specific options must be included in the externalOptionsAllowList
+# parameter of the UC connection to allow them to be passed through.
+# Use a comma-separated string of option names.
+# If no table-specific options are needed, set to empty string or omit.
+# ============================================================================
+external_options_allowlist: "per_page,window_days,sort,item_id,max_records_per_batch"

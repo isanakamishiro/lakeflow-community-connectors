@@ -1,0 +1,110 @@
+# Qiita API v2 endpoints exercised by the connector.
+#
+# Conventions:
+#   * Pagination is page+per_page; max 100 per page, max 100 pages.
+#     ``pagination_style: page_number`` returns the records array
+#     directly and serves page 2+ as ``[]`` against a small corpus.
+#   * Auth header (Authorization: Bearer ...) is ignored by the
+#     simulator — auth flows are not modeled.
+#   * The ``items`` endpoint accepts a ``query=updated:>=DATE``
+#     filter string. The declarative filter pipeline can't parse that
+#     compound expression, so ``query`` is declared ``ignore``: the
+#     connector's client-side ``updated_at`` window filter is exercised
+#     instead. ``synthesize_future_records`` injects a few records
+#     dated past ``now()`` so the connector's ``_init_time`` cap is
+#     actually validated by termination tests.
+
+endpoints:
+  # ---- /items — articles (CDC by updated_at) ----
+  - path: "/api/v2/items"
+    method: GET
+    corpus: items
+    response:
+      pagination_style: page_number
+      default_sort: "created_at desc"
+    params:
+      page:     {role: page}
+      per_page: {role: per_page, default: 20, max: 100}
+      # Qiita's ``query`` param is a compound search string
+      # (e.g. "updated:>=2024-01-01"). The declarative pipeline can't
+      # introspect it, so we accept-and-ignore. The connector applies
+      # its own client-side window filter on ``updated_at``.
+      query:    {role: ignore}
+    synthesize_future_records:
+      cursor_field: updated_at
+      count: 3
+
+  # ---- /items/{item_id} — single article ----
+  - path: "/api/v2/items/{item_id}"
+    method: GET
+    corpus: items
+    response:
+      single_entity: true
+      pagination_style: none
+
+  # ---- /items/{item_id}/comments — per-article comments ----
+  # Qiita does not document pagination on this endpoint; the connector
+  # fetches the array verbatim. ``pagination_style: none`` returns the
+  # whole corpus, which is acceptable for a small fixture.
+  - path: "/api/v2/items/{item_id}/comments"
+    method: GET
+    corpus: comments
+    response:
+      pagination_style: none
+
+  # ---- /users — list user profiles ----
+  - path: "/api/v2/users"
+    method: GET
+    corpus: users
+    response:
+      pagination_style: page_number
+    params:
+      page:     {role: page}
+      per_page: {role: per_page, default: 20, max: 100}
+
+  # ---- /users/{user_id} — single user profile ----
+  - path: "/api/v2/users/{user_id}"
+    method: GET
+    corpus: users
+    response:
+      single_entity: true
+      pagination_style: none
+
+  # ---- /tags — technology tags ----
+  - path: "/api/v2/tags"
+    method: GET
+    corpus: tags
+    response:
+      pagination_style: page_number
+      default_sort: "items_count desc"
+    params:
+      page:     {role: page}
+      per_page: {role: per_page, default: 20, max: 100}
+      sort:     {role: sort_by, options: [count, name]}
+
+  # ---- /tags/{tag_id} — single tag detail ----
+  - path: "/api/v2/tags/{tag_id}"
+    method: GET
+    corpus: tags
+    response:
+      single_entity: true
+      pagination_style: none
+
+  # ---- /authenticated_user/stocks — token-owner's bookmarks ----
+  - path: "/api/v2/authenticated_user/stocks"
+    method: GET
+    corpus: item_stocks
+    response:
+      pagination_style: page_number
+      default_sort: "created_at desc"
+    params:
+      page:     {role: page}
+      per_page: {role: per_page, default: 20, max: 100}
+
+  # ---- /authenticated_user — token-owner's profile ----
+  - path: "/api/v2/authenticated_user"
+    method: GET
+    corpus: users
+    response:
+      single_entity: true
+      pagination_style: none
